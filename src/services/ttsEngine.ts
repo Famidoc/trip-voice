@@ -2,9 +2,11 @@ import type { AccentType, AppSettings } from '../types';
 import { hasAiCredentials, requestTtsAudio } from './aiClient';
 import { acquireWakeLock, releaseWakeLock } from './audioRecorder';
 
-const DB_NAME = 'tripvoice-tts-v1';
+const DB_NAME = 'tripvoice-tts-v2';
+const LEGACY_DB_NAME = 'tripvoice-tts-v1';
 const STORE_NAME = 'clips';
 const MAX_CLIPS = 250;
+let legacyDbPurged = false;
 
 interface CachedClip {
   key: string;
@@ -18,6 +20,14 @@ function openTtsDb(): Promise<IDBDatabase | null> {
     if (typeof indexedDB === 'undefined') {
       resolve(null);
       return;
+    }
+    if (!legacyDbPurged) {
+      legacyDbPurged = true;
+      try {
+        indexedDB.deleteDatabase(LEGACY_DB_NAME);
+      } catch {
+        // ignore cleanup errors
+      }
     }
     try {
       const req = indexedDB.open(DB_NAME, 1);
@@ -107,13 +117,25 @@ export function stopSpeaking(): void {
   }
 }
 
-function playBase64Audio(base64: string, mimeType: string, token: number): Promise<void> {
+function playBase64Audio(
+  base64: string,
+  mimeType: string,
+  token: number,
+  playbackRate = 1.0,
+): Promise<void> {
   return new Promise((resolve) => {
     if (token !== currentPlayToken) {
       resolve();
       return;
     }
     const audio = new Audio(`data:${mimeType};base64,${base64}`);
+    audio.playbackRate = playbackRate;
+    const pitchAudio = audio as HTMLAudioElement & {
+      preservesPitch?: boolean;
+      webkitPreservesPitch?: boolean;
+    };
+    pitchAudio.preservesPitch = true;
+    pitchAudio.webkitPreservesPitch = true;
     currentAudio = audio;
     const done = () => {
       if (currentAudio === audio) currentAudio = null;
@@ -189,12 +211,13 @@ export async function speakText(text: string, options: SpeakOptions = {}): Promi
 
   stopSpeaking();
   const token = currentPlayToken;
-  const cacheKey = `${accent}|${speed}|${clean}`;
+  const cacheKey = `${accent}|${clean}`;
+  const playbackRate = speed === 'slow' ? 0.78 : 1.0;
 
   // Tier 1: IndexedDB cache
   const cached = await getCachedClip(cacheKey);
   if (cached && token === currentPlayToken) {
-    await playBase64Audio(cached.audioBase64, cached.mimeType, token);
+    await playBase64Audio(cached.audioBase64, cached.mimeType, token, playbackRate);
     return;
   }
 
@@ -209,11 +232,11 @@ export async function speakText(text: string, options: SpeakOptions = {}): Promi
 
   if (canTryCloud && options.settings) {
     try {
-      const clip = await requestTtsAudio({ text: clean, accent, speed }, options.settings);
+      const clip = await requestTtsAudio({ text: clean, accent, speed: 'normal' }, options.settings);
       if (clip.audioBase64) {
         void putCachedClip(cacheKey, clip.audioBase64, clip.mimeType);
         if (token === currentPlayToken) {
-          await playBase64Audio(clip.audioBase64, clip.mimeType, token);
+          await playBase64Audio(clip.audioBase64, clip.mimeType, token, playbackRate);
         }
         return;
       }

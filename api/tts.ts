@@ -24,31 +24,68 @@ const VOICE_MAP: Record<string, string> = {
   AUTO: 'Kore',
 };
 
+const STYLE_MAP: Record<string, string> = {
+  US: 'natural warm native speaker',
+  UK: 'natural polite British accent',
+  AU: 'natural friendly Australian accent',
+  ZH: 'natural Taiwanese Mandarin',
+  AUTO: 'natural warm native speaker',
+};
+
+export function buildTtsRequestBody(
+  text: string,
+  voiceName: string,
+  style?: string,
+  includeMetadata = true,
+): Record<string, unknown> {
+  const part: Record<string, unknown> = { text };
+  if (includeMetadata && style) {
+    part.speechMetadata = { style };
+  }
+  return {
+    contents: [{ role: 'user', parts: [part] }],
+    generationConfig: {
+      responseModalities: ['AUDIO'],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName,
+          },
+        },
+      },
+    },
+  };
+}
+
 async function requestGeminiTts(
   apiKey: string,
   model: string,
-  styleCue: string,
   text: string,
   voiceName: string,
+  style?: string,
+  includeMetadata = true,
 ): Promise<Response> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   return fetch(`${endpoint}?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: `${styleCue} ${text}` }] }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: {
-              voiceName,
-            },
-          },
-        },
-      },
-    }),
+    body: JSON.stringify(buildTtsRequestBody(text, voiceName, style, includeMetadata)),
   });
+}
+
+async function requestModelWithMetadataFallback(
+  apiKey: string,
+  model: string,
+  text: string,
+  voiceName: string,
+  style: string,
+): Promise<Response> {
+  const res = await requestGeminiTts(apiKey, model, text, voiceName, style, true);
+  if (res.status === 400) {
+    // Fallback to pure verbatim text if this model endpoint rejects speechMetadata
+    return requestGeminiTts(apiKey, model, text, voiceName, undefined, false);
+  }
+  return res;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
@@ -68,31 +105,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   const accent = body.accent ?? 'US';
-  const speed = body.speed === 'slow' ? 'slow' : 'normal';
   const voiceName = VOICE_MAP[accent] ?? 'Kore';
+  const style = STYLE_MAP[accent] ?? STYLE_MAP.US;
   const primaryModel = sanitizeModelId(body.ttsModel, DEFAULT_TTS_MODEL);
 
-  const styleCue =
-    accent === 'ZH'
-      ? speed === 'slow'
-        ? '請以清晰、放慢速度的台灣繁體中文朗讀：'
-        : '請以自然親切的台灣繁體中文朗讀：'
-      : accent === 'UK'
-        ? speed === 'slow'
-          ? 'Speak clearly and slowly with a natural British accent:'
-          : 'Speak naturally with a polite British accent:'
-        : accent === 'AU'
-          ? speed === 'slow'
-            ? 'Speak clearly and slowly with a natural Australian accent:'
-            : 'Speak naturally with a friendly Australian accent:'
-          : speed === 'slow'
-            ? 'Speak clearly and slowly like a helpful language coach:'
-            : 'Speak naturally and warmly like a native speaker:';
-
   try {
-    let response = await requestGeminiTts(auth.apiKey, primaryModel, styleCue, text, voiceName);
+    let response = await requestModelWithMetadataFallback(
+      auth.apiKey,
+      primaryModel,
+      text,
+      voiceName,
+      style,
+    );
     if ((response.status === 404 || response.status === 400) && primaryModel !== FALLBACK_TTS_MODEL) {
-      response = await requestGeminiTts(auth.apiKey, FALLBACK_TTS_MODEL, styleCue, text, voiceName);
+      response = await requestModelWithMetadataFallback(
+        auth.apiKey,
+        FALLBACK_TTS_MODEL,
+        text,
+        voiceName,
+        style,
+      );
     }
 
     if (!response.ok) {
