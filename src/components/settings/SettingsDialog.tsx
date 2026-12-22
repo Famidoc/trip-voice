@@ -11,6 +11,7 @@ import {
   Sun,
   Moon,
   Monitor,
+  ExternalLink,
 } from 'lucide-react';
 import { ModalDialog } from '../common/ModalDialog';
 import { useAppState } from '../../services/syncStore';
@@ -21,6 +22,14 @@ interface SettingsDialogProps {
   open: boolean;
   onClose: () => void;
 }
+
+const PRESET_MODELS = [
+  { id: 'gemini-flash-latest', label: 'Gemini Flash Latest（推薦・自動最新）' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash（最強理解與翻譯）' },
+  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash（均衡高速）' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite（極速省額度）' },
+  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite（輕量省額度）' },
+];
 
 export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   const {
@@ -42,6 +51,9 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   const [authMsg, setAuthMsg] = useState('');
   const importRef = useRef<HTMLInputElement | null>(null);
 
+  const isPresetModel = PRESET_MODELS.some((m) => m.id === settings.geminiModel);
+  const [customModelMode, setCustomModelMode] = useState(!isPresetModel);
+
   const handleTest = async () => {
     setTesting(true);
     setTestResult(null);
@@ -50,7 +62,7 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     if (res.ok) {
       setTestResult({
         ok: true,
-        msg: res.source === 'user-key' ? '連線成功（使用自備 Gemini Key）' : '連線成功（親友通行碼有效）',
+        msg: `連線驗證成功！（可存取 ${res.modelCount ?? 0} 個 Gemini 模型）`,
       });
     } else {
       setTestResult({ ok: false, msg: res.message ?? '連線失敗' });
@@ -180,29 +192,29 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
           </div>
         </section>
 
-        {/* AI Connection */}
-        <section className="space-y-2.5">
-          <h2 className="text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5" style={{ color: 'var(--tv-text-muted)' }}>
-            <KeyRound className="w-3.5 h-3.5" />
-            AI 連線（通行碼或自備 Key）
-          </h2>
-          <div>
-            <label className="block text-xs font-semibold mb-1">親友通行碼（建議）</label>
-            <input
-              type="password"
-              value={settings.passcode}
-              onChange={(e) => updateSettings({ passcode: e.target.value })}
-              placeholder="輸入站長分享的通行碼"
-              className="w-full px-3 py-2 rounded-xl border text-xs outline-none"
-              style={{
-                backgroundColor: 'var(--tv-surface-muted)',
-                borderColor: 'var(--tv-border)',
-                color: 'var(--tv-text)',
-              }}
-            />
+        {/* AI Connection (BYO Gemini API Key) */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5" style={{ color: 'var(--tv-text-muted)' }}>
+              <KeyRound className="w-3.5 h-3.5" />
+              Gemini API Key（個人專屬）
+            </h2>
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline"
+              style={{ color: 'var(--tv-accent)' }}
+            >
+              免費申請 Key
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--tv-text-muted)' }}>
+            為讓所有人都能免費公開使用，本 App 不共用站長金鑰。請貼上你自己的 Google AI Studio API Key（<strong>僅存於本機瀏覽器</strong>，不寫入雲端資料庫）。
+          </p>
           <div>
-            <label className="block text-xs font-semibold mb-1">或自備 Gemini API Key（選填・優先使用）</label>
+            <label className="block text-xs font-semibold mb-1">Gemini API Key</label>
             <input
               type="password"
               value={settings.customGeminiKey}
@@ -216,15 +228,66 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
               }}
             />
           </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">AI 模型選擇</label>
+            <select
+              value={customModelMode ? '__custom__' : settings.geminiModel}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === '__custom__') {
+                  setCustomModelMode(true);
+                } else {
+                  setCustomModelMode(false);
+                  updateSettings({ geminiModel: v });
+                }
+              }}
+              className="w-full px-3 py-2 rounded-xl border text-xs outline-none"
+              style={{
+                backgroundColor: 'var(--tv-surface-muted)',
+                borderColor: 'var(--tv-border)',
+                color: 'var(--tv-text)',
+              }}
+            >
+              {PRESET_MODELS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+              <option value="__custom__">自訂模型 ID…</option>
+            </select>
+            {customModelMode && (
+              <input
+                type="text"
+                value={settings.geminiModel}
+                onChange={(e) => updateSettings({ geminiModel: e.target.value })}
+                placeholder="例如：gemini-3.8-flash"
+                className="mt-2 w-full px-3 py-2 rounded-xl border text-xs outline-none"
+                style={{
+                  backgroundColor: 'var(--tv-surface-muted)',
+                  borderColor: 'var(--tv-border)',
+                  color: 'var(--tv-text)',
+                }}
+              />
+            )}
+          </div>
+          <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+            <span className="text-xs font-semibold">優先使用本機語音（TTS 不消耗 API 額度）</span>
+            <input
+              type="checkbox"
+              checked={settings.preferOfflineTts}
+              onChange={(e) => updateSettings({ preferOfflineTts: e.target.checked })}
+              className="w-4 h-4"
+            />
+          </label>
           <button
             type="button"
-            disabled={testing}
+            disabled={testing || !settings.customGeminiKey.trim()}
             onClick={() => void handleTest()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-50"
             style={{ borderColor: 'var(--tv-accent)', color: 'var(--tv-accent)' }}
           >
             {testing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            測試連線
+            測試 API Key 連線
           </button>
           {testResult && (
             <p

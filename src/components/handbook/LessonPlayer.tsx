@@ -554,7 +554,7 @@ export function LessonPlayer({ lesson, onBack, onOpenSettings }: LessonPlayerPro
               className="rounded-xl p-3 text-xs flex items-center justify-between gap-2"
               style={{ backgroundColor: 'rgba(217, 119, 6, 0.14)' }}
             >
-              <span>目前可免費錄音與回放對照；填入通行碼或 API Key 可啟用「AI 發音評析」。</span>
+              <span>目前可免費錄音與回放對照；填入自己的免費 Gemini API Key 可啟用「AI 發音評析」。</span>
               <button
                 type="button"
                 onClick={onOpenSettings}
@@ -711,7 +711,7 @@ export function LessonPlayer({ lesson, onBack, onOpenSettings }: LessonPlayerPro
               className="rounded-xl p-3 text-xs flex items-center justify-between gap-2"
               style={{ backgroundColor: 'rgba(217, 119, 6, 0.14)' }}
             >
-              <span>填入親友通行碼或 API Key 即可與 AI 進行語音角色扮演；離線時亦可直接下方打卡完成。</span>
+              <span>填入自己的免費 Gemini API Key 即可與 AI 進行語音角色扮演；離線時亦可直接下方打卡完成。</span>
               <button
                 type="button"
                 onClick={onOpenSettings}

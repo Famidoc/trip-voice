@@ -1,18 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  DEFAULT_GEMINI_MODEL,
   extractGeminiJson,
   extractGeminiText,
   MAX_IMAGE_BASE64_BYTES,
   requirePost,
   resolveApiAuth,
+  sanitizeModelId,
   sendJson,
   validateBase64Size,
 } from './_auth.js';
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-
 interface TranslateImageBody {
+  model?: string;
   imageBase64?: string;
   mimeType?: string;
   focus?: 'menu' | 'sign' | 'medicine' | 'auto';
@@ -85,7 +85,9 @@ Return strict JSON:
 }`;
 
   try {
-    const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(auth.apiKey)}`, {
+    const model = sanitizeModelId(body.model, DEFAULT_GEMINI_MODEL);
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const response = await fetch(`${endpoint}?key=${encodeURIComponent(auth.apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

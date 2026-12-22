@@ -1,14 +1,19 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requirePost, resolveApiAuth, sendJson } from './_auth.js';
+import {
+  DEFAULT_TTS_MODEL,
+  FALLBACK_TTS_MODEL,
+  requirePost,
+  resolveApiAuth,
+  sanitizeModelId,
+  sendJson,
+} from './_auth.js';
 import { parseSampleRateFromMime, pcm24kToWavBase64 } from './_wav.js';
-
-const GEMINI_TTS_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent';
 
 interface TtsBody {
   text?: string;
   accent?: 'US' | 'UK' | 'AU' | 'ZH' | 'AUTO';
   speed?: 'slow' | 'normal';
+  ttsModel?: string;
 }
 
 const VOICE_MAP: Record<string, string> = {
@@ -18,6 +23,33 @@ const VOICE_MAP: Record<string, string> = {
   ZH: 'Leda',
   AUTO: 'Kore',
 };
+
+async function requestGeminiTts(
+  apiKey: string,
+  model: string,
+  styleCue: string,
+  text: string,
+  voiceName: string,
+): Promise<Response> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  return fetch(`${endpoint}?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `${styleCue} ${text}` }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName,
+            },
+          },
+        },
+      },
+    }),
+  });
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!requirePost(req, res)) return;
@@ -38,6 +70,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const accent = body.accent ?? 'US';
   const speed = body.speed === 'slow' ? 'slow' : 'normal';
   const voiceName = VOICE_MAP[accent] ?? 'Kore';
+  const primaryModel = sanitizeModelId(body.ttsModel, DEFAULT_TTS_MODEL);
 
   const styleCue =
     accent === 'ZH'
@@ -57,23 +90,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
             : 'Speak naturally and warmly like a native speaker:';
 
   try {
-    const response = await fetch(`${GEMINI_TTS_ENDPOINT}?key=${encodeURIComponent(auth.apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `${styleCue} ${text}` }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName,
-              },
-            },
-          },
-        },
-      }),
-    });
+    let response = await requestGeminiTts(auth.apiKey, primaryModel, styleCue, text, voiceName);
+    if ((response.status === 404 || response.status === 400) && primaryModel !== FALLBACK_TTS_MODEL) {
+      response = await requestGeminiTts(auth.apiKey, FALLBACK_TTS_MODEL, styleCue, text, voiceName);
+    }
 
     if (!response.ok) {
       const errText = await response.text();

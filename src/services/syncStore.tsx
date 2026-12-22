@@ -72,8 +72,9 @@ function createDefaultSettings(): AppSettings {
   }
   const stored = readJson<Partial<AppSettings>>(STORAGE_KEYS.settings, {});
   return {
-    passcode: stored.passcode ?? '',
     customGeminiKey: stored.customGeminiKey ?? '',
+    geminiModel: stored.geminiModel ?? 'gemini-flash-latest',
+    preferOfflineTts: stored.preferOfflineTts ?? false,
     theme,
     autoVad: stored.autoVad ?? true,
     subtitleFontSize: stored.subtitleFontSize ?? 'normal',
@@ -180,8 +181,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => writeJson(STORAGE_KEYS.history, translationHistory), [translationHistory]);
   useEffect(() => {
     writeJson(STORAGE_KEYS.settings, {
-      passcode: settings.passcode,
       customGeminiKey: settings.customGeminiKey,
+      geminiModel: settings.geminiModel,
+      preferOfflineTts: settings.preferOfflineTts,
       autoVad: settings.autoVad,
       subtitleFontSize: settings.subtitleFontSize,
     });

@@ -66,7 +66,7 @@ export function CustomLessonDialog({
             className="p-3.5 rounded-xl text-sm flex items-center justify-between gap-3"
             style={{ backgroundColor: 'rgba(217, 119, 6, 0.14)', color: 'var(--tv-text)' }}
           >
-            <span>需先填入親友通行碼或 Gemini API Key 才能使用 AI 加課。</span>
+            <span>需先填入自己的免費 Gemini API Key 才能使用 AI 加課。</span>
             <button
               type="button"
               onClick={() => {

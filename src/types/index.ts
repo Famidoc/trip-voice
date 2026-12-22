@@ -151,8 +151,9 @@ export interface UserProfile {
 }
 
 export interface AppSettings {
-  passcode: string;
   customGeminiKey: string;
+  geminiModel: string;
+  preferOfflineTts: boolean;
   theme: ThemeMode;
   autoVad: boolean;
   subtitleFontSize: 'normal' | 'large';

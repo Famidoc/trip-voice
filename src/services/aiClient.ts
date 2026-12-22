@@ -9,6 +9,10 @@ import type {
   SuggestedReply,
 } from '../types';
 
+export type AiClientSettings = Pick<AppSettings, 'customGeminiKey' | 'geminiModel'>;
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+
 export class AiAuthError extends Error {
   constructor(message: string) {
     super(message);
@@ -32,40 +36,43 @@ export class AiRequestError extends Error {
   }
 }
 
-export function buildAuthHeaders(settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>): Record<string, string> {
+export function buildAuthHeaders(settings: Pick<AppSettings, 'customGeminiKey'>): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
   if (settings.customGeminiKey.trim()) {
     headers['X-Gemini-Key'] = settings.customGeminiKey.trim();
-  } else if (settings.passcode.trim()) {
-    headers['X-Passcode'] = settings.passcode.trim();
   }
   return headers;
 }
 
-export function hasAiCredentials(settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>): boolean {
-  return Boolean(settings.customGeminiKey.trim() || settings.passcode.trim());
+export function hasAiCredentials(settings: Pick<AppSettings, 'customGeminiKey'>): boolean {
+  return Boolean(settings.customGeminiKey.trim());
 }
 
 async function postJson<T>(
   url: string,
   body: Record<string, unknown>,
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: AiClientSettings,
 ): Promise<T> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new AiOfflineError();
   }
+
+  const withModel = {
+    model: settings.geminiModel?.trim() || DEFAULT_GEMINI_MODEL,
+    ...body,
+  };
 
   let response: Response;
   try {
     response = await fetch(url, {
       method: 'POST',
       headers: buildAuthHeaders(settings),
-      body: JSON.stringify(body),
+      body: JSON.stringify(withModel),
     });
   } catch {
-    throw new AiRequestError('無法連線至 AI 代理伺服器。若是本地開發環境，請部署至 Vercel 或確認網路。');
+    throw new AiRequestError('無法連線至 AI 代理伺服器，請確認網路連線。');
   }
 
   let data: Record<string, unknown> = {};
@@ -88,14 +95,17 @@ async function postJson<T>(
 
 export interface HealthResult {
   ok: boolean;
-  source?: 'user-key' | 'passcode';
-  serverConfigured?: boolean;
+  source?: 'user-key';
+  modelCount?: number;
   message?: string;
 }
 
 export async function testAiConnection(
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: Pick<AppSettings, 'customGeminiKey'>,
 ): Promise<HealthResult> {
+  if (!settings.customGeminiKey.trim()) {
+    return { ok: false, message: '請先填入 Gemini API Key。' };
+  }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { ok: false, message: '目前沒有網路連線。' };
   }
@@ -106,13 +116,13 @@ export async function testAiConnection(
     });
     const data = (await res.json()) as HealthResult;
     if (!res.ok) {
-      return { ok: false, message: data.message ?? `驗證失敗 (${res.status})`, serverConfigured: data.serverConfigured };
+      return { ok: false, message: data.message ?? `驗證失敗 (${res.status})` };
     }
     return data;
   } catch {
     return {
       ok: false,
-      message: '找不到 /api/health 端點（本地 Vite 預覽需搭配 Vercel CLI，部署至 Vercel 後即可使用）。',
+      message: '找不到 /api/health 端點（本地 Vite 開發伺服器不包含 Serverless API，部署至 Vercel 後即可驗證）。',
     };
   }
 }
@@ -135,7 +145,7 @@ export function translateAudio(
     mode: 'dialog' | 'subtitle';
     contextHint?: string;
   },
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: AiClientSettings,
 ): Promise<TranslateAudioResponse> {
   return postJson<TranslateAudioResponse>('/api/translate-audio', payload, settings);
 }
@@ -146,7 +156,7 @@ export function translateImage(
     mimeType: string;
     focus: 'menu' | 'sign' | 'medicine' | 'auto';
   },
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: AiClientSettings,
 ): Promise<ImageTranslationResult> {
   return postJson<ImageTranslationResult>('/api/translate-image', payload, settings);
 }
@@ -158,7 +168,7 @@ export function evaluatePronunciation(
     audioBase64: string;
     mimeType: string;
   },
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: AiClientSettings,
 ): Promise<PronunciationFeedback> {
   return postJson<PronunciationFeedback>(
     '/api/coach',
@@ -177,14 +187,14 @@ export function runRoleplayTurn(
     userText?: string;
     turnNumber: number;
   },
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: AiClientSettings,
 ): Promise<RoleplayResponse> {
   return postJson<RoleplayResponse>('/api/coach', { mode: 'roleplay', ...payload }, settings);
 }
 
 export async function generateCustomLesson(
   payload: { destination: string; topic: string },
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: AiClientSettings,
 ): Promise<Lesson> {
   const raw = await postJson<{
     title: string;
@@ -225,7 +235,7 @@ export function requestTtsAudio(
     accent: AccentType | 'ZH' | 'AUTO';
     speed: 'slow' | 'normal';
   },
-  settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+  settings: AiClientSettings,
 ): Promise<{ audioBase64: string; mimeType: string }> {
   return postJson<{ audioBase64: string; mimeType: string }>('/api/tts', payload, settings);
 }

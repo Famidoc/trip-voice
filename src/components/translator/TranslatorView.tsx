@@ -57,7 +57,7 @@ export function TranslatorView({ onOpenSettings }: TranslatorViewProps) {
         <div className="rounded-xl px-3.5 py-2.5 bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 shrink-0" />
-            <span>輸入親友通行碼或自備 Gemini Key 即可開啟即時聽譯與拍照翻譯。</span>
+            <span>輸入自己的免費 Gemini API Key 即可開啟即時聽譯與拍照翻譯。</span>
           </div>
           <button
             type="button"

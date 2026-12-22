@@ -1,40 +1,29 @@
-# 旅聲手札（TripVoice）部署與外部金鑰設定指南
+# 旅聲手札（TripVoice）部署與外部設定指南
 
-本專案預設支援**訪客本機模式**與**瀏覽器原生語音降級**，即使尚未填入下方金鑰也能完整瀏覽與練習 110 堂內建課本與 24 張離線急救卡。若要開啟「AI 即時多國語翻譯、拍菜單、發音評析、角色扮演與跨裝置雲端同步」，請依下列步驟設定。
-
----
-
-## 一、Vercel Serverless API 設定（AI 引擎與親友通行碼）
-
-1. 將專案推送至 GitHub 後，登入 [Vercel](https://vercel.com/) 並匯入儲存庫（Framework Preset 選 `Vite`）。
-2. 前往 **Project Settings → Environment Variables**，新增以下兩個變數：
-   - `GEMINI_API_KEY`：你的 Google AI Studio Gemini API Key。
-   - `APP_PASSCODE`：自訂一組分享給旅伴／親友使用的簡易通行碼（例如 `trip2027`）。
-3. 重新部署（Redeploy）即可生效。親友打開 App 後，只需在「設定 → AI 連線」輸入這組通行碼並點「測試連線」，即可免申請 Key 直接使用。
-
-> 個人使用者也可在設定頁填入自己的 `Gemini API Key`（僅存於該裝置瀏覽器 `localStorage`，請求時透過 `X-Gemini-Key` 標頭直連代理，不消耗站長額度）。
+本專案採用 **BYO-Key（Bring Your Own Key）公開架構**：
+- 站長**不需要**在 Vercel 設定 `GEMINI_API_KEY` 或 `APP_PASSCODE`，也不會被網友消耗額度。
+- 每位使用者可在「設定 → Gemini API Key」貼上自己於 [Google AI Studio](https://aistudio.google.com/apikey) 免費申請的 API Key（僅存於該使用者裝置瀏覽器 `localStorage`）。
+- 預設 AI 模型為 `gemini-flash-latest`（自動指向最新穩定版 Flash，並可切換 `gemini-3.8-flash`、`gemini-3.5-flash`、`gemini-3.5-flash-lite`、`gemini-3.1-flash-lite` 或自訂模型 ID）；TTS 採用 `gemini-3.1-flash-tts`（自動備援 `gemini-3.8-flash-tts`），並提供「優先使用本機語音」省額度開關。
 
 ---
 
-## 二、Firebase 設定（Google 登入＋跨裝置雲端同步）
+## 一、Firebase 設定（Google 登入＋跨裝置雲端同步）
 
-1. 前往 [Firebase Console](https://console.firebase.google.com/) 建立新專案。
-2. 左側 **Build → Authentication → Sign-in method**，啟用 **Google** 登入。
-3. 在 **Authentication → Settings → Authorized domains** 新增你的 Vercel 網域（例如 `trip-voice.vercel.app`）。
-4. 左側 **Build → Firestore Database**，建立資料庫（Production Mode）。
-5. 進入 **Firestore → Rules**，貼上本專案根目錄的 `firestore.rules` 內容並發布（確保每位使用者僅能讀寫自己的 `users/{uid}/**` 資料）。
-6. 前往 **Project Settings → General → Your apps** 新增一個 Web App，複製設定值並填入 Vercel Environment Variables（或本地 `.env.local`）：
+本專案使用獨立 Firebase 專案與 `firestore.rules`（每位登入者僅能讀寫自己的 `users/{uid}/**` 資料）。
+
+1. 前往 [Firebase Console](https://console.firebase.google.com/) 確認該專案已啟用 **Google** 登入（Build → Authentication → Sign-in method → Google）。
+2. 在 **Authentication → Settings → Authorized domains** 新增你的 Vercel 正式網域（例如 `trip-voice.vercel.app`）。
+3. 部署時只需填入以下 6 個公開 Firebase Web 設定環境變數：
    - `VITE_FIREBASE_API_KEY`
    - `VITE_FIREBASE_AUTH_DOMAIN`
    - `VITE_FIREBASE_PROJECT_ID`
    - `VITE_FIREBASE_STORAGE_BUCKET`
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
    - `VITE_FIREBASE_APP_ID`
-7. 重新部署即可啟用 Google 登入與 Firestore 離線快取同步。
 
 ---
 
-## 三、本地開發指令
+## 二、本地開發指令
 
 ```bash
 npm install

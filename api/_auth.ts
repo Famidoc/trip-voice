@@ -1,19 +1,22 @@
-import crypto from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 export const MAX_AUDIO_BASE64_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGE_BASE64_BYTES = 6 * 1024 * 1024;
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+export const DEFAULT_TTS_MODEL = 'gemini-3.1-flash-tts';
+export const FALLBACK_TTS_MODEL = 'gemini-3.8-flash-tts';
+
 export type AuthSuccess = {
   ok: true;
   apiKey: string;
-  source: 'user-key' | 'passcode';
+  source: 'user-key';
 };
 
 export type AuthFailure = {
   ok: false;
   status: number;
-  code: 'MISSING_AUTH' | 'INVALID_PASSCODE' | 'SERVER_NOT_CONFIGURED';
+  code: 'MISSING_KEY';
   message: string;
 };
 
@@ -29,54 +32,31 @@ function readHeader(
   return (value ?? '').trim();
 }
 
-function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'utf8');
-  const bufB = Buffer.from(b, 'utf8');
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+export function sanitizeModelId(
+  input: unknown,
+  fallback = DEFAULT_GEMINI_MODEL,
+): string {
+  if (typeof input !== 'string') return fallback;
+  const trimmed = input.trim();
+  if (/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return fallback;
 }
 
 export function resolveApiAuth(
   headers: Record<string, string | string[] | undefined>,
-  env: Record<string, string | undefined> = process.env,
 ): AuthResult {
   const userKey = readHeader(headers, 'x-gemini-key');
-  if (userKey) {
-    return { ok: true, apiKey: userKey, source: 'user-key' };
-  }
-
-  const passcode = readHeader(headers, 'x-passcode');
-  const serverKey = (env.GEMINI_API_KEY ?? '').trim();
-  const serverPasscode = (env.APP_PASSCODE ?? '').trim();
-
-  if (!passcode) {
+  if (!userKey) {
     return {
       ok: false,
       status: 401,
-      code: 'MISSING_AUTH',
-      message: '請先於「設定 → AI 連線」輸入親友通行碼或自備 Gemini API Key。',
+      code: 'MISSING_KEY',
+      message: '請先於「設定 → Gemini API Key」填入你的 Google AI Studio API Key（免費即可申請）。',
     };
   }
-
-  if (!serverKey || !serverPasscode) {
-    return {
-      ok: false,
-      status: 503,
-      code: 'SERVER_NOT_CONFIGURED',
-      message: '伺服器尚未設定 GEMINI_API_KEY 或 APP_PASSCODE，請改填個人 Gemini API Key。',
-    };
-  }
-
-  if (!safeEqual(passcode, serverPasscode)) {
-    return {
-      ok: false,
-      status: 403,
-      code: 'INVALID_PASSCODE',
-      message: '通行碼不正確，請確認後再試一次。',
-    };
-  }
-
-  return { ok: true, apiKey: serverKey, source: 'passcode' };
+  return { ok: true, apiKey: userKey, source: 'user-key' };
 }
 
 export function sendJson(res: VercelResponse, status: number, payload: unknown): void {

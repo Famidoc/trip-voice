@@ -171,7 +171,7 @@ function speakWithBrowser(
 export interface SpeakOptions {
   accent?: AccentType | 'ZH' | 'AUTO';
   speed?: 'slow' | 'normal';
-  settings?: Pick<AppSettings, 'passcode' | 'customGeminiKey'>;
+  settings?: Pick<AppSettings, 'customGeminiKey' | 'geminiModel' | 'preferOfflineTts'>;
   forceOffline?: boolean;
 }
 
@@ -201,6 +201,7 @@ export async function speakText(text: string, options: SpeakOptions = {}): Promi
   // Tier 2: Cloud Gemini TTS
   const canTryCloud =
     !options.forceOffline &&
+    !options.settings?.preferOfflineTts &&
     typeof navigator !== 'undefined' &&
     navigator.onLine !== false &&
     options.settings &&
@@ -242,7 +243,7 @@ export class CommuteLoopController {
   async start(
     items: CommuteItem[],
     accent: AccentType,
-    settings: Pick<AppSettings, 'passcode' | 'customGeminiKey'>,
+    settings: Pick<AppSettings, 'customGeminiKey' | 'geminiModel' | 'preferOfflineTts'>,
     onProgress: (index: number, stage: 'slow' | 'zh' | 'normal' | 'shadow') => void,
     onDone: () => void,
   ): Promise<void> {

@@ -1,18 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  DEFAULT_GEMINI_MODEL,
   extractGeminiJson,
   extractGeminiText,
   MAX_AUDIO_BASE64_BYTES,
   requirePost,
   resolveApiAuth,
+  sanitizeModelId,
   sendJson,
   validateBase64Size,
 } from './_auth.js';
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-
 interface CoachBody {
+  model?: string;
   mode?: 'pronunciation' | 'roleplay' | 'generate-lesson';
   // pronunciation
   targetEn?: string;
@@ -50,6 +50,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   const body = (req.body ?? {}) as CoachBody;
 
+  const model = sanitizeModelId(body.model, DEFAULT_GEMINI_MODEL);
+
   if (body.mode === 'pronunciation') {
     if (!body.targetEn || !body.audioBase64 || !validateBase64Size(body.audioBase64, MAX_AUDIO_BASE64_BYTES)) {
       sendJson(res, 400, { error: 'BAD_REQUEST', message: '缺少目標句子或錄音資料。' });
@@ -69,7 +71,7 @@ Respond in Traditional Chinese (Taiwan usage) using strict JSON:
   "encouragementZh": "簡短鼓勵語"
 }`;
 
-    return callGeminiJson(res, auth.apiKey, [
+    return callGeminiJson(res, auth.apiKey, model, [
       {
         inlineData: {
           mimeType: (body.mimeType || 'audio/webm').split(';')[0].trim(),
@@ -130,7 +132,7 @@ Return strict JSON:
       });
     }
     parts.push({ text: prompt });
-    return callGeminiJson(res, auth.apiKey, parts, 0.5);
+    return callGeminiJson(res, auth.apiKey, model, parts, 0.5);
   }
 
   if (body.mode === 'generate-lesson') {
@@ -173,7 +175,7 @@ Return strict JSON matching this exact structure (all explanations in Traditiona
 }
 Ensure exactly 3 distinct phrases and exactly 4 dialogue turns. Choose accent "UK" for UK/Ireland, "AU" for Australia/NZ, otherwise "US".`;
 
-    return callGeminiJson(res, auth.apiKey, [{ text: prompt }], 0.6);
+    return callGeminiJson(res, auth.apiKey, model, [{ text: prompt }], 0.6);
   }
 
   sendJson(res, 400, { error: 'INVALID_MODE', message: '不支援的 coach 模式。' });
@@ -182,11 +184,13 @@ Ensure exactly 3 distinct phrases and exactly 4 dialogue turns. Choose accent "U
 async function callGeminiJson(
   res: VercelResponse,
   apiKey: string,
+  model: string,
   parts: Array<Record<string, unknown>>,
   temperature = 0.3,
 ): Promise<void> {
   try {
-    const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const response = await fetch(`${endpoint}?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
