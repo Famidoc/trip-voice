@@ -12,6 +12,7 @@ import {
   Moon,
   Monitor,
   ExternalLink,
+  HelpCircle,
 } from 'lucide-react';
 import { ModalDialog } from '../common/ModalDialog';
 import { useAppState } from '../../services/syncStore';
@@ -21,6 +22,7 @@ import type { AccentType, BackupPayload, ThemeMode } from '../../types';
 interface SettingsDialogProps {
   open: boolean;
   onClose: () => void;
+  onOpenHelp?: () => void;
 }
 
 const PRESET_MODELS = [
@@ -31,7 +33,7 @@ const PRESET_MODELS = [
   { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite（輕量省額度）' },
 ];
 
-export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ open, onClose, onOpenHelp }: SettingsDialogProps) {
   const {
     user,
     firebaseEnabled,
@@ -199,16 +201,29 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
               <KeyRound className="w-3.5 h-3.5" />
               Gemini API Key（個人專屬）
             </h2>
-            <a
-              href="https://aistudio.google.com/apikey"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline"
-              style={{ color: 'var(--tv-accent)' }}
-            >
-              免費申請 Key
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            <div className="flex items-center gap-2 shrink-0">
+              {onOpenHelp && (
+                <button
+                  type="button"
+                  onClick={onOpenHelp}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline cursor-pointer"
+                  style={{ color: 'var(--tv-primary)' }}
+                >
+                  <HelpCircle className="w-3 h-3" />
+                  申請教學
+                </button>
+              )}
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline"
+                style={{ color: 'var(--tv-accent)' }}
+              >
+                免費申請 Key
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
           <p className="text-[11px] leading-relaxed" style={{ color: 'var(--tv-text-muted)' }}>
             為讓所有人都能免費公開使用，本 App 不共用站長金鑰。請貼上你自己的 Google AI Studio API Key（<strong>僅存於本機瀏覽器</strong>，不寫入雲端資料庫）。

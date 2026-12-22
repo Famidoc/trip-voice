@@ -6,6 +6,7 @@ import {
   ShieldAlert,
   Settings,
   QrCode,
+  HelpCircle,
   WifiOff,
   Cloud,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { PocketView } from './components/vault/PocketView';
 import { EmergencyCardsView } from './components/vault/EmergencyCardsView';
 import { SettingsDialog } from './components/settings/SettingsDialog';
 import { QrShareModal } from './components/common/QrShareModal';
+import { HelpGuideModal } from './components/common/HelpGuideModal';
 
 export function App() {
   const { isOnline, user, syncStatus } = useAppState();
@@ -25,6 +27,7 @@ export function App() {
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const navItems: Array<{ id: NavTab; label: string; icon: typeof BookOpen }> = [
     { id: 'handbook', label: '手札', icon: BookOpen },
@@ -73,6 +76,17 @@ export function App() {
                 已同步
               </span>
             ) : null}
+
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              aria-label="開啟使用說明"
+              title="使用說明與 Gemini API Key 申請教學"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full cursor-pointer hover:opacity-80 transition"
+              style={{ backgroundColor: 'var(--tv-surface-muted)', color: 'var(--tv-text)' }}
+            >
+              <HelpCircle className="w-5 h-5" />
+            </button>
 
             <button
               type="button"
@@ -169,8 +183,20 @@ export function App() {
         </div>
       </nav>
 
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onOpenHelp={() => {
+          setSettingsOpen(false);
+          setHelpOpen(true);
+        }}
+      />
       <QrShareModal open={qrOpen} onClose={() => setQrOpen(false)} />
+      <HelpGuideModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
     </div>
   );
 }
