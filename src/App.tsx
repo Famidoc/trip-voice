@@ -5,6 +5,7 @@ import {
   Bookmark,
   ShieldAlert,
   Settings,
+  QrCode,
   WifiOff,
   Cloud,
 } from 'lucide-react';
@@ -16,12 +17,14 @@ import { TranslatorView } from './components/translator/TranslatorView';
 import { PocketView } from './components/vault/PocketView';
 import { EmergencyCardsView } from './components/vault/EmergencyCardsView';
 import { SettingsDialog } from './components/settings/SettingsDialog';
+import { QrShareModal } from './components/common/QrShareModal';
 
 export function App() {
   const { isOnline, user, syncStatus } = useAppState();
   const [tab, setTab] = useState<NavTab>('handbook');
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const navItems: Array<{ id: NavTab; label: string; icon: typeof BookOpen }> = [
     { id: 'handbook', label: '手札', icon: BookOpen },
@@ -73,6 +76,17 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => setQrOpen(true)}
+              aria-label="顯示網址 QR Code"
+              title="網址連結 QR Code（手機掃碼／分享）"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full cursor-pointer hover:opacity-80 transition"
+              style={{ backgroundColor: 'var(--tv-surface-muted)', color: 'var(--tv-text)' }}
+            >
+              <QrCode className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="開啟設定"
               className="inline-flex items-center justify-center w-9 h-9 rounded-full cursor-pointer hover:opacity-80 transition"
@@ -107,6 +121,16 @@ export function App() {
         {tab === 'pocket' && <PocketView />}
 
         {tab === 'emergency' && <EmergencyCardsView />}
+
+        <footer
+          aria-label="版權與製作資訊"
+          className="mt-8 pt-4 pb-2 text-center border-t"
+          style={{ borderColor: 'var(--tv-border)' }}
+        >
+          <p className="text-[11px] font-medium tracking-wider" style={{ color: 'var(--tv-text-muted)' }}>
+            @2026 by Famidoc Chang &amp; Antigravity
+          </p>
+        </footer>
       </main>
 
       {/* Bottom Sticky 4-Tab Nav */}
@@ -146,6 +170,7 @@ export function App() {
       </nav>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <QrShareModal open={qrOpen} onClose={() => setQrOpen(false)} />
     </div>
   );
 }
