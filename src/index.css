@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+:root {
+  /* Light & dark base tokens (unregistered so light-dark() re-resolves in nested color-scheme scopes) */
+  --bg-light: #FBF8F3;
+  --bg-dark: #0F172A;
+  --surface-light: #FFFFFF;
+  --surface-dark: #1E293B;
+  --surface-muted-light: #F3EDE2;
+  --surface-muted-dark: #162033;
+  --border-light: #E7DFD2;
+  --border-dark: #334155;
+  --text-light: #1F2937;
+  --text-dark: #F8FAFC;
+  --text-muted-light: #64748B;
+  --text-muted-dark: #94A3B8;
+  --primary-light: #1E3A5F;
+  --primary-dark: #60A5FA;
+  --primary-ink-light: #FFFFFF;
+  --primary-ink-dark: #0B1220;
+  --accent-light: #D97706;
+  --accent-dark: #F59E0B;
+  --success-light: #059669;
+  --success-dark: #34D399;
+  --danger-light: #DC2626;
+  --danger-dark: #F87171;
+
+  --tv-bg: var(--bg-light);
+  --tv-surface: var(--surface-light);
+  --tv-surface-muted: var(--surface-muted-light);
+  --tv-border: var(--border-light);
+  --tv-text: var(--text-light);
+  --tv-text-muted: var(--text-muted-light);
+  --tv-primary: var(--primary-light);
+  --tv-primary-ink: var(--primary-ink-light);
+  --tv-accent: var(--accent-light);
+  --tv-success: var(--success-light);
+  --tv-danger: var(--danger-light);
+
+  color-scheme: light dark;
+
+  @media (prefers-color-scheme: dark) {
+    --tv-bg: var(--bg-dark);
+    --tv-surface: var(--surface-dark);
+    --tv-surface-muted: var(--surface-muted-dark);
+    --tv-border: var(--border-dark);
+    --tv-text: var(--text-dark);
+    --tv-text-muted: var(--text-muted-dark);
+    --tv-primary: var(--primary-dark);
+    --tv-primary-ink: var(--primary-ink-dark);
+    --tv-accent: var(--accent-dark);
+    --tv-success: var(--success-dark);
+    --tv-danger: var(--danger-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --tv-bg: light-dark(var(--bg-light), var(--bg-dark));
+    --tv-surface: light-dark(var(--surface-light), var(--surface-dark));
+    --tv-surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --tv-border: light-dark(var(--border-light), var(--border-dark));
+    --tv-text: light-dark(var(--text-light), var(--text-dark));
+    --tv-text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --tv-primary: light-dark(var(--primary-light), var(--primary-dark));
+    --tv-primary-ink: light-dark(var(--primary-ink-light), var(--primary-ink-dark));
+    --tv-accent: light-dark(var(--accent-light), var(--accent-dark));
+    --tv-success: light-dark(var(--success-light), var(--success-dark));
+    --tv-danger: light-dark(var(--danger-light), var(--danger-dark));
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  accent-color: var(--tv-primary);
+  color: var(--tv-text);
+  background-color: var(--tv-bg);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  background-color: var(--tv-bg);
+  color: var(--tv-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Warm travel-journal subtle ruled texture for handbook mode */
+.journal-card {
+  background-color: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  box-shadow: 0 2px 10px rgba(30, 58, 95, 0.05);
+}
+
+/* Component-specific high-contrast dark theme for the live Translator Field Mode */
+.translator-surface {
+  color-scheme: only dark;
+  background: linear-gradient(180deg, #0B1220 0%, #0F172A 100%);
+  color: #F8FAFC;
+  accent-color: #F59E0B;
+  --tv-bg: #0B1220;
+  --tv-surface: #162033;
+  --tv-surface-muted: #1E293B;
+  --tv-border: #334155;
+  --tv-text: #F8FAFC;
+  --tv-text-muted: #94A3B8;
+  --tv-primary: #38BDF8;
+  --tv-primary-ink: #0B1220;
+  --tv-accent: #F59E0B;
+}
+
+/* Passport stamp visual */
+.stamp-badge {
+  border: 2px dashed var(--tv-accent);
+  color: var(--tv-accent);
+  transform: rotate(-6deg);
+}
+
+/* Native dialog best practices */
+dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--tv-border);
+  border-radius: 1.25rem;
+  background-color: var(--tv-surface);
+  color: var(--tv-text);
+  max-width: min(94vw, 34rem);
+  width: 100%;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90dvh, 48rem);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* Fullscreen flip card dialog */
+dialog.flip-dialog {
+  max-width: 100vw;
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: none;
+  background-color: #0B1220;
+  color: #F8FAFC;
+  color-scheme: only dark;
+}
+
+.safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.safe-pt {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Smooth wave pulse while listening */
+@keyframes pulse-ring {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  70% { transform: scale(1.18); opacity: 0; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+.listening-ring {
+  animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}

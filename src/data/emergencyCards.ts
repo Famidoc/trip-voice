@@ -1,0 +1,217 @@
+import type { EmergencyCard, EmergencyCategory } from '../types';
+
+export const EMERGENCY_CATEGORIES: Array<{ id: EmergencyCategory | 'all'; label: string }> = [
+  { id: 'all', label: '全部' },
+  { id: 'airport', label: '機場海關' },
+  { id: 'food', label: '餐飲過敏' },
+  { id: 'medical', label: '醫療急救' },
+  { id: 'transport', label: '交通問路' },
+  { id: 'emergency', label: '遺失報警' },
+  { id: 'hotel', label: '飯店溝通' },
+];
+
+export const EMERGENCY_CARDS: EmergencyCard[] = [
+  // Airport (4)
+  {
+    id: 'em-airport-1',
+    category: 'airport',
+    titleZh: '轉機找不到登機門',
+    en: 'Excuse me, I have a connecting flight and I cannot find my gate. Could you show me the way?',
+    zh: '不好意思，我要轉機但找不到登機門，可以指引我方向嗎？',
+    pronunciationTip: 'connecting flight 重音在 -nec-，show me the way 連讀自然放慢。',
+  },
+  {
+    id: 'em-airport-2',
+    category: 'airport',
+    titleZh: '英文說慢一點',
+    en: 'I am visiting from Taiwan. Could you please speak a little more slowly?',
+    zh: '我是從台灣來旅遊的，可以請您說慢一點點嗎？',
+    pronunciationTip: 'a little more slowly 輕重節奏清晰，對海關與站務員非常有效。',
+  },
+  {
+    id: 'em-airport-3',
+    category: 'airport',
+    titleZh: '行李沒有出現',
+    en: 'My checked bag did not arrive on the carousel. Where is the lost baggage counter?',
+    zh: '我的託運行李沒有出現在轉盤上，請問行李遺失櫃檯在哪裡？',
+    pronunciationTip: 'carousel 發音近似「凱洛塞爾」，checked bag 的 d 音輕化。',
+  },
+  {
+    id: 'em-airport-4',
+    category: 'airport',
+    titleZh: '錯過轉機要改票',
+    en: 'My previous flight was delayed and I missed my connection. Can you rebook me on the next flight?',
+    zh: '我的上一班飛機延誤導致沒趕上轉機，可以幫我改訂下一班嗎？',
+    pronunciationTip: 'rebook me 連讀明確，直接出示登機證最有效率。',
+  },
+
+  // Food (4)
+  {
+    id: 'em-food-1',
+    category: 'food',
+    titleZh: '嚴重過敏提醒',
+    en: 'I have a severe food allergy to nuts and shellfish. Does this dish contain any?',
+    zh: '我對堅果和帶殼海鮮有嚴重過敏，請問這道菜有含這些成分嗎？',
+    pronunciationTip: 'allergy 重音在開頭 AL-er-jee，shellfish 指蝦蟹貝類。',
+  },
+  {
+    id: 'em-food-2',
+    category: 'food',
+    titleZh: '不吃牛肉／豬肉',
+    en: 'I do not eat beef or pork. Could you recommend something without them?',
+    zh: '我不吃牛肉和豬肉，可以推薦不含這些的餐點嗎？',
+    pronunciationTip: 'without them 連音讀作 wi-THOU-tem。',
+  },
+  {
+    id: 'em-food-3',
+    category: 'food',
+    titleZh: '這道不是我點的',
+    en: 'Excuse me, I think there is a mix-up. I did not order this dish.',
+    zh: '不好意思，好像送錯了，我沒有點這道菜。',
+    pronunciationTip: 'mix-up 語氣溫和有禮，比 wrong 更委婉。',
+  },
+  {
+    id: 'em-food-4',
+    category: 'food',
+    titleZh: '刷卡與帳單問題',
+    en: 'Could you please check the bill? I think there might be an extra item on it.',
+    zh: '可以請您幫忙核對一下帳單嗎？上面好像多了一項。',
+    pronunciationTip: 'check the bill（英式常用 bill，美式常用 check）。',
+  },
+
+  // Medical (4)
+  {
+    id: 'em-med-1',
+    category: 'medical',
+    titleZh: '急需呼叫救護車',
+    en: 'Please call an ambulance right away! We need emergency medical help here.',
+    zh: '請立刻幫忙叫救護車！我們這裡需要緊急醫療協助。',
+    pronunciationTip: 'ambulance 重音在 AM-，搭配地點地址一起出示。',
+  },
+  {
+    id: 'em-med-2',
+    category: 'medical',
+    titleZh: '發燒與頭痛不適',
+    en: 'I have a fever and a bad headache. Could you recommend safe medicine for an adult?',
+    zh: '我發燒又嚴重頭痛，可以推薦適合成人的安全成藥嗎？',
+    pronunciationTip: 'fever 發音 FEE-ver，headache 發音 HED-ache。',
+  },
+  {
+    id: 'em-med-3',
+    category: 'medical',
+    titleZh: '腸胃不適與腹瀉',
+    en: 'I have an upset stomach and diarrhea. Do you have something gentle for it?',
+    zh: '我腸胃很不舒服而且腹瀉，請問有溫和一點的藥嗎？',
+    pronunciationTip: 'diarrhea 發音較長，直接展示大字卡給藥師看最快。',
+  },
+  {
+    id: 'em-med-4',
+    category: 'medical',
+    titleZh: '我有藥物過敏史',
+    en: 'I am allergic to penicillin and aspirin. Please check before giving me any medicine.',
+    zh: '我對盤尼西林和阿斯匹靈過敏，開藥或給藥前請幫我確認。',
+    pronunciationTip: '若對其他藥物過敏，可於口袋收藏自訂專屬卡片。',
+  },
+
+  // Transport (4)
+  {
+    id: 'em-trans-1',
+    category: 'transport',
+    titleZh: '搭錯方向了嗎',
+    en: 'Excuse me, is this the right train and direction going to the city center?',
+    zh: '不好意思，這班列車和方向有前往市中心嗎？',
+    pronunciationTip: 'right train 重音清楚，手指螢幕上站名最準確。',
+  },
+  {
+    id: 'em-trans-2',
+    category: 'transport',
+    titleZh: '請載我到這個地址',
+    en: 'Could you please take me to this address? How much will it be roughly?',
+    zh: '可以請您載我到這個地址嗎？大約需要多少車資？',
+    pronunciationTip: 'roughly 意思是「大約」，英美都常用。',
+  },
+  {
+    id: 'em-trans-3',
+    category: 'transport',
+    titleZh: '火車取消需改班',
+    en: 'My train was canceled. Can I use this same ticket on the next available train?',
+    zh: '我的火車取消了，這張車票可以直接搭下一班車嗎？',
+    pronunciationTip: 'next available train 是站務最容易聽懂的關鍵詞。',
+  },
+  {
+    id: 'em-trans-4',
+    category: 'transport',
+    titleZh: '請在附近廁所停一下',
+    en: 'Excuse me, is there a public restroom nearby?',
+    zh: '不好意思，請問這附近有公共廁所嗎？',
+    pronunciationTip: '美國說 restroom，英國／歐洲常用 toilet 或 WC。',
+  },
+
+  // Emergency / Police (4)
+  {
+    id: 'em-emer-1',
+    category: 'emergency',
+    titleZh: '護照或錢包遺失',
+    en: 'My passport and wallet are missing. Could you help me find the nearest police station?',
+    zh: '我的護照和錢包不見了，可以幫我找最近的警察局嗎？',
+    pronunciationTip: 'missing 與 stolen 不同；確定被偷可改成 were stolen。',
+  },
+  {
+    id: 'em-emer-2',
+    category: 'emergency',
+    titleZh: '需要報案證明（保險用）',
+    en: 'I need an official police report for my travel insurance claim. Could you help me file one?',
+    zh: '我需要正式的報案證明來申請旅遊保險理賠，可以協助我填寫嗎？',
+    pronunciationTip: 'police report 唸清楚，保險理賠必備文件。',
+  },
+  {
+    id: 'em-emer-3',
+    category: 'emergency',
+    titleZh: '需要台灣駐外代表處協助',
+    en: 'I am a citizen of Taiwan. I need help contacting the nearest Taipei Economic and Cultural Office.',
+    zh: '我是台灣公民，我需要協助聯繫最近的駐外台北經濟文化代表處。',
+    pronunciationTip: '直接出示此張卡片，對方更容易理解要協助撥打的單位。',
+  },
+  {
+    id: 'em-emer-4',
+    category: 'emergency',
+    titleZh: '請幫忙叫我停下來／求助',
+    en: 'Please help me! Someone just took my bag.',
+    zh: '請幫幫我！剛剛有人拿走了我的包包。',
+    pronunciationTip: '緊急時刻短句音量放大，快速吸引周圍人注意。',
+  },
+
+  // Hotel (4)
+  {
+    id: 'em-hotel-1',
+    category: 'hotel',
+    titleZh: '房卡消磁無法開門',
+    en: 'My key card is not working. Could you please reactivate it for me?',
+    zh: '我的房卡刷不開門，可以幫我重新設定嗎？',
+    pronunciationTip: 'key card 簡短清楚，reactivate 也可簡說 reset。',
+  },
+  {
+    id: 'em-hotel-2',
+    category: 'hotel',
+    titleZh: '我被鎖在房門外',
+    en: 'I accidentally locked myself out of my room. Could you help me open the door?',
+    zh: '我不小心把自己鎖在房門外了，可以幫我開門嗎？',
+    pronunciationTip: 'locked myself out 連讀自然，記得先告知房號與姓名。',
+  },
+  {
+    id: 'em-hotel-3',
+    category: 'hotel',
+    titleZh: '沒有熱水／冷氣壞了',
+    en: 'There is no hot water in my bathroom. Could someone come take a look?',
+    zh: '我房間的浴室沒有熱水，可以請人員來查看一下嗎？',
+    pronunciationTip: '可將 hot water 替換成 air conditioning（冷氣）或 Wi-Fi。',
+  },
+  {
+    id: 'em-hotel-4',
+    category: 'hotel',
+    titleZh: '需要預約清晨機場接送',
+    en: 'I have an early flight tomorrow. Could you arrange a taxi to the airport at 5:30 AM?',
+    zh: '我明天一早有班機，可以幫我預約早上 5:30 去機場的計程車嗎？',
+    pronunciationTip: 'arrange a taxi 語氣道地，確認時間務必再複誦一次。',
+  },
+];
