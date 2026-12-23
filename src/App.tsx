@@ -9,6 +9,7 @@ import {
   HelpCircle,
   WifiOff,
   Cloud,
+  MessageSquareHeart,
 } from 'lucide-react';
 import type { Lesson, NavTab } from './types';
 import { useAppState } from './services/syncStore';
@@ -20,6 +21,7 @@ import { EmergencyCardsView } from './components/vault/EmergencyCardsView';
 import { SettingsDialog } from './components/settings/SettingsDialog';
 import { QrShareModal } from './components/common/QrShareModal';
 import { HelpGuideModal } from './components/common/HelpGuideModal';
+import { FEEDBACK_FB_URL } from './config/links';
 
 export function App() {
   const { isOnline, user, syncStatus } = useAppState();
@@ -138,9 +140,25 @@ export function App() {
 
         <footer
           aria-label="版權與製作資訊"
-          className="mt-8 pt-4 pb-2 text-center border-t"
+          className="mt-8 pt-4 pb-2 text-center border-t space-y-2.5"
           style={{ borderColor: 'var(--tv-border)' }}
         >
+          <div className="flex justify-center">
+            <a
+              href={FEEDBACK_FB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border hover:opacity-85 transition"
+              style={{
+                borderColor: 'var(--tv-border)',
+                backgroundColor: 'var(--tv-surface)',
+                color: 'var(--tv-text-muted)',
+              }}
+            >
+              <MessageSquareHeart className="w-3.5 h-3.5" style={{ color: 'var(--tv-accent)' }} />
+              <span>意見回饋・功能許願（FB）</span>
+            </a>
+          </div>
           <p className="text-[11px] font-medium tracking-wider" style={{ color: 'var(--tv-text-muted)' }}>
             @2026 by Famidoc Chang &amp; Antigravity
           </p>

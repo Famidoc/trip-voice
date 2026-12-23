@@ -8,12 +8,15 @@ import {
   Plane,
   Trash2,
   Award,
+  Stamp,
 } from 'lucide-react';
 import { ALL_LESSONS, MONTH_META } from '../../data/curriculum';
 import { computeSchedule } from '../../utils/schedule';
+import { computeMonthStamps } from '../../utils/passport';
 import { useAppState } from '../../services/syncStore';
 import type { Lesson } from '../../types';
 import { CustomLessonDialog } from './CustomLessonDialog';
+import { PassportShareModal } from './PassportShareModal';
 
 interface HandbookViewProps {
   onSelectLesson: (lesson: Lesson) => void;
@@ -28,6 +31,15 @@ export function HandbookView({ onSelectLesson, onOpenSettings }: HandbookViewPro
   );
   const [activeTab, setActiveTab] = useState<number | 'custom'>(schedule.currentMonth);
   const [customOpen, setCustomOpen] = useState(false);
+  const [passportOpen, setPassportOpen] = useState(false);
+
+  const clearedStamps = useMemo(
+    () =>
+      computeMonthStamps(ALL_LESSONS, profile.completedLessonIds, MONTH_META).filter(
+        (s) => s.status === 'cleared',
+      ).length,
+    [profile.completedLessonIds],
+  );
 
   const completedSet = useMemo(
     () => new Set(profile.completedLessonIds),
@@ -109,6 +121,22 @@ export function HandbookView({ onSelectLesson, onOpenSettings }: HandbookViewPro
             className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-300 transition-all duration-500"
             style={{ width: `${schedule.progressPercent}%` }}
           />
+        </div>
+
+        {/* Passport Share Row */}
+        <div className="relative mt-3.5 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-sky-100/90 inline-flex items-center gap-1.5">
+            <Stamp className="w-3.5 h-3.5 text-amber-300" />
+            護照通關章 {clearedStamps} / {MONTH_META.length} 枚
+          </span>
+          <button
+            type="button"
+            onClick={() => setPassportOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40 hover:bg-amber-400/30 cursor-pointer transition active:scale-95"
+          >
+            <Stamp className="w-3.5 h-3.5" />
+            分享旅聲護照
+          </button>
         </div>
       </section>
 
@@ -353,6 +381,11 @@ export function HandbookView({ onSelectLesson, onOpenSettings }: HandbookViewPro
           onSelectLesson(lesson);
         }}
         onOpenSettings={onOpenSettings}
+      />
+
+      <PassportShareModal
+        open={passportOpen}
+        onClose={() => setPassportOpen(false)}
       />
     </div>
   );

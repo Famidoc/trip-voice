@@ -12,8 +12,10 @@ import {
   ShieldCheck,
   Sparkles,
   ChevronDown,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { ModalDialog } from './ModalDialog';
+import { FEEDBACK_FB_URL } from '../../config/links';
 
 interface HelpGuideModalProps {
   open: boolean;
@@ -349,6 +351,36 @@ export function HelpGuideModal({ open, onClose, onOpenSettings }: HelpGuideModal
                 請確認網址為 <strong>HTTPS</strong>（或已從桌面安裝開啟），並於瀏覽器網站設定中允許「麥克風」權限；iPhone 若開啟靜音撥桿或藍牙耳機佔用音訊通道，也請確認媒體音量已開啟。
               </div>
             </details>
+          </div>
+
+          <div
+            className="rounded-xl p-3.5 border space-y-2 text-xs leading-relaxed"
+            style={{
+              backgroundColor: 'var(--tv-surface-muted)',
+              borderColor: 'var(--tv-border)',
+            }}
+          >
+            <div className="font-bold flex items-center gap-1.5">
+              <MessageSquareHeart className="w-3.5 h-3.5" style={{ color: 'var(--tv-accent)' }} />
+              意見回饋與功能許願
+            </div>
+            <p className="text-[11px]" style={{ color: 'var(--tv-text-muted)' }}>
+              使用上遇到問題、想許願新的旅遊國家或情境，都歡迎到 Facebook 貼文留言告訴我們，大家的回饋會集中整理並持續更新！
+            </p>
+            <a
+              href={FEEDBACK_FB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl text-xs font-bold border hover:opacity-85 transition"
+              style={{
+                borderColor: 'var(--tv-accent)',
+                color: 'var(--tv-accent)',
+                backgroundColor: 'var(--tv-surface)',
+              }}
+            >
+              前往 FB 留言回饋／許願
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </div>
         </section>
       </div>

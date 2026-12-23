@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, Share2 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { ModalDialog } from './ModalDialog';
+import { CANONICAL_APP_URL } from '../../config/links';
 
-export const CANONICAL_APP_URL = 'https://trip-voice.vercel.app/';
+export { CANONICAL_APP_URL };
 
 export function getShareableAppUrl(): string {
   if (typeof window === 'undefined') return CANONICAL_APP_URL;
