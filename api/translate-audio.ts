@@ -1,9 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  buildGeminiErrorMessage,
   DEFAULT_GEMINI_MODEL,
   extractGeminiJson,
   extractGeminiText,
   MAX_AUDIO_BASE64_BYTES,
+  normalizeAudioMimeType,
   requirePost,
   resolveApiAuth,
   sanitizeModelId,
@@ -33,38 +35,6 @@ interface TranslateAudioResult {
     tone: string;
     linkingNote: string;
   }>;
-}
-
-function normalizeAudioMimeType(raw?: string): string {
-  const base = (raw || 'audio/webm').split(';')[0].trim().toLowerCase();
-  if (!base) return 'audio/webm';
-  if (base === 'video/webm') return 'audio/webm';
-  if (base === 'video/mp4' || base === 'audio/x-m4a' || base === 'audio/m4a') return 'audio/mp4';
-  if (base === 'audio/x-wav') return 'audio/wav';
-  return base;
-}
-
-function buildGeminiErrorMessage(status: number, errText: string): string {
-  if (status === 429) {
-    return 'AI 呼叫頻率過高，請稍候幾秒再試。';
-  }
-  let geminiMsg = '';
-  try {
-    const parsed = JSON.parse(errText) as { error?: { message?: string } };
-    if (typeof parsed?.error?.message === 'string') {
-      geminiMsg = parsed.error.message.trim();
-    }
-  } catch {
-    // ignore non-json error body
-  }
-  if (status === 400 && geminiMsg.toLowerCase().includes('api key')) {
-    return 'Gemini API Key 無效，請於「設定」重新檢查。';
-  }
-  if (status === 404) {
-    return '所選 Gemini 模型不存在或尚未開放，請至「設定」改用預設模型。';
-  }
-  const snippet = geminiMsg ? `：${geminiMsg.slice(0, 100)}` : '';
-  return `AI 翻譯服務回應異常 (${status})${snippet}`;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {

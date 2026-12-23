@@ -105,7 +105,14 @@ export function PhotoTranslator({ onOpenSettings }: PhotoTranslatorProps) {
         <button
           type="button"
           disabled={loading}
-          onClick={() => cameraRef.current?.click()}
+          onClick={() => {
+            setError('');
+            if (!aiReady) {
+              onOpenSettings();
+              return;
+            }
+            cameraRef.current?.click();
+          }}
           className="py-3.5 px-3 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95 transition"
         >
           <Camera className="w-5 h-5" />
@@ -114,7 +121,14 @@ export function PhotoTranslator({ onOpenSettings }: PhotoTranslatorProps) {
         <button
           type="button"
           disabled={loading}
-          onClick={() => galleryRef.current?.click()}
+          onClick={() => {
+            setError('');
+            if (!aiReady) {
+              onOpenSettings();
+              return;
+            }
+            galleryRef.current?.click();
+          }}
           className="py-3.5 px-3 rounded-2xl bg-slate-800 border border-slate-600 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95 transition"
         >
           <ImagePlus className="w-5 h-5" />

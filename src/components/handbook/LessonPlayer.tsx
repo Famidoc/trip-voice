@@ -58,6 +58,8 @@ export function LessonPlayer({ lesson, onBack, onOpenSettings }: LessonPlayerPro
   const [recordingPhraseId, setRecordingPhraseId] = useState<string | null>(null);
   const [volume, setVolume] = useState(0);
   const [clips, setClips] = useState<Record<string, RecordedClip>>({});
+  const clipsRef = useRef<Record<string, RecordedClip>>({});
+  clipsRef.current = clips;
   const [evaluatingId, setEvaluatingId] = useState<string | null>(null);
   const [feedbackMap, setFeedbackMap] = useState<Record<string, PronunciationFeedback>>({});
   const [step2Error, setStep2Error] = useState('');
@@ -87,6 +89,13 @@ export function LessonPlayer({ lesson, onBack, onOpenSettings }: LessonPlayerPro
       commute.stop();
       stopSpeaking();
       recorderRef.current?.cancel();
+      for (const c of Object.values(clipsRef.current)) {
+        try {
+          URL.revokeObjectURL(c.objectUrl);
+        } catch {
+          // ignore
+        }
+      }
     };
   }, []);
 
@@ -128,7 +137,17 @@ export function LessonPlayer({ lesson, onBack, onOpenSettings }: LessonPlayerPro
       setRecordingPhraseId(null);
       setVolume(0);
       if (clip) {
-        setClips((prev) => ({ ...prev, [phraseId]: clip }));
+        setClips((prev) => {
+          const old = prev[phraseId];
+          if (old?.objectUrl) {
+            try {
+              URL.revokeObjectURL(old.objectUrl);
+            } catch {
+              // ignore
+            }
+          }
+          return { ...prev, [phraseId]: clip };
+        });
       }
       return;
     }

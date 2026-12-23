@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RotateCw, Volume2, X, Bookmark, Check } from 'lucide-react';
 import { ModalDialog } from '../common/ModalDialog';
-import { speakText } from '../../services/ttsEngine';
+import { speakText, resolveTtsAccent } from '../../services/ttsEngine';
 import { useAppState } from '../../services/syncStore';
 
 interface FlipShowDialogProps {
@@ -10,6 +10,7 @@ interface FlipShowDialogProps {
   en: string;
   zh: string;
   hint?: string;
+  lang?: string;
   source?: 'handbook' | 'translator' | 'custom';
 }
 
@@ -19,6 +20,7 @@ export function FlipShowDialog({
   en,
   zh,
   hint,
+  lang,
   source = 'translator',
 }: FlipShowDialogProps) {
   const { settings, profile, savePhrase, savedPhrases } = useAppState();
@@ -29,7 +31,8 @@ export function FlipShowDialog({
 
   const handleSpeak = async (speed: 'slow' | 'normal') => {
     setSpeaking(true);
-    await speakText(en, { accent: profile.defaultAccent, speed, settings });
+    const accent = resolveTtsAccent(lang, profile.defaultAccent);
+    await speakText(en, { accent, speed, settings });
     setSpeaking(false);
   };
 
@@ -108,7 +111,7 @@ export function FlipShowDialog({
             type="button"
             onClick={() => {
               if (!isSaved) {
-                savePhrase({ en, zh, source, linkingNote: hint });
+                savePhrase({ en, zh, source, detectedLang: lang, linkingNote: hint });
               }
             }}
             disabled={isSaved}

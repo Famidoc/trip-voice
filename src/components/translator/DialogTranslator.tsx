@@ -14,7 +14,7 @@ import {
 import { useAppState } from '../../services/syncStore';
 import { AudioRecorder } from '../../services/audioRecorder';
 import { hasAiCredentials, translateAudio } from '../../services/aiClient';
-import { speakText } from '../../services/ttsEngine';
+import { resolveTtsAccent, speakText } from '../../services/ttsEngine';
 import { FlipShowDialog } from './FlipShowDialog';
 
 interface DialogTranslatorProps {
@@ -48,7 +48,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
   const [volume, setVolume] = useState(0);
   const [typedText, setTypedText] = useState('');
   const [error, setError] = useState('');
-  const [flipItem, setFlipItem] = useState<{ en: string; zh: string; hint?: string } | null>(null);
+  const [flipItem, setFlipItem] = useState<{ en: string; zh: string; hint?: string; lang?: string } | null>(null);
   const recorderRef = useRef<AudioRecorder | null>(null);
 
   const aiReady = hasAiCredentials(settings);
@@ -67,11 +67,12 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
     setError('');
     setProcessing(true);
     try {
+      const targetLang = profile.defaultTargetLang || 'English';
       const res = await translateAudio(
         {
           ...payload,
           direction,
-          targetLang: profile.defaultTargetLang || 'English',
+          targetLang,
           mode: 'dialog',
         },
         settings,
@@ -84,13 +85,15 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
         direction,
         mode: 'dialog',
         detectedLang: res.detectedLang,
+        targetLang: direction === 'zh-to-foreign' ? targetLang : undefined,
         sourceText: res.sourceText,
         translatedText: res.translatedText,
         pronunciationHint: res.pronunciationHint,
         suggestedReplies: res.suggestedReplies,
       });
       if (direction === 'zh-to-foreign' && res.translatedText) {
-        void speakText(res.translatedText, { accent: profile.defaultAccent, speed: 'normal', settings });
+        const ttsAccent = resolveTtsAccent(targetLang, profile.defaultAccent);
+        void speakText(res.translatedText, { accent: ttsAccent, speed: 'normal', settings });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : '翻譯失敗，請稍後再試。');
@@ -197,6 +200,12 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
         ) : (
           dialogEntries.map((entry) => {
             const isForeignIn = entry.direction === 'foreign-to-zh';
+            const foreignLang = isForeignIn
+              ? entry.detectedLang
+              : entry.targetLang || profile.defaultTargetLang || 'English';
+            const foreignAccent = resolveTtsAccent(foreignLang, profile.defaultAccent);
+            const replyLang = isForeignIn ? 'English' : foreignLang;
+            const replyAccent = resolveTtsAccent(replyLang, profile.defaultAccent);
             return (
               <div
                 key={entry.id}
@@ -204,7 +213,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">
-                    {isForeignIn ? `偵測：${entry.detectedLang}` : `中文 → ${profile.defaultTargetLang}`}
+                    {isForeignIn ? `偵測：${entry.detectedLang}` : `中文 → ${foreignLang}`}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
@@ -214,6 +223,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
                           en: isForeignIn ? entry.sourceText : entry.translatedText,
                           zh: isForeignIn ? entry.translatedText : entry.sourceText,
                           hint: entry.pronunciationHint,
+                          lang: foreignLang,
                         })
                       }
                       aria-label="大字展示"
@@ -225,7 +235,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
                       type="button"
                       onClick={() =>
                         void speakText(isForeignIn ? entry.sourceText : entry.translatedText, {
-                          accent: profile.defaultAccent,
+                          accent: foreignAccent,
                           speed: 'normal',
                           settings,
                         })
@@ -275,7 +285,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
                               type="button"
                               onClick={() =>
                                 void speakText(reply.en, {
-                                  accent: profile.defaultAccent,
+                                  accent: replyAccent,
                                   speed: 'normal',
                                   settings,
                                 })
@@ -288,7 +298,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
                             <button
                               type="button"
                               onClick={() =>
-                                setFlipItem({ en: reply.en, zh: reply.zh, hint: reply.linkingNote })
+                                setFlipItem({ en: reply.en, zh: reply.zh, hint: reply.linkingNote, lang: replyLang })
                               }
                               aria-label="大字翻轉"
                               className="p-2 rounded-lg bg-amber-500 text-slate-950 cursor-pointer active:scale-95"
@@ -303,7 +313,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
                                   en: reply.en,
                                   zh: reply.zh,
                                   source: 'translator',
-                                  detectedLang: entry.detectedLang,
+                                  detectedLang: replyLang,
                                   linkingNote: reply.linkingNote,
                                 })
                               }
@@ -411,6 +421,7 @@ export function DialogTranslator({ onOpenSettings }: DialogTranslatorProps) {
         en={flipItem?.en ?? ''}
         zh={flipItem?.zh ?? ''}
         hint={flipItem?.hint}
+        lang={flipItem?.lang}
         source="translator"
       />
     </div>

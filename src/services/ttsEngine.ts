@@ -1,4 +1,4 @@
-import type { AccentType, AppSettings } from '../types';
+import type { AccentType, AppSettings, TtsAccent } from '../types';
 import { hasAiCredentials, requestTtsAudio } from './aiClient';
 import { acquireWakeLock, releaseWakeLock } from './audioRecorder';
 
@@ -147,7 +147,27 @@ function playBase64Audio(
   });
 }
 
-function mapSpeechLang(accent: AccentType | 'ZH' | 'AUTO'): string {
+export function resolveTtsAccent(
+  lang: string | undefined,
+  defaultEnglishAccent: AccentType = 'US',
+): TtsAccent {
+  if (!lang) return defaultEnglishAccent;
+  const normalized = lang.trim().toLowerCase();
+  if (!normalized) return defaultEnglishAccent;
+  if (/(french|français|francais|法語|法文|\bfr\b)/.test(normalized)) return 'FR';
+  if (/(german|deutsch|德語|德文|\bde\b)/.test(normalized)) return 'DE';
+  if (/(italian|italiano|義大利語|義大利文|意大利語|\bit\b)/.test(normalized)) return 'IT';
+  if (/(spanish|español|espanol|西班牙語|西班牙文|\bes\b)/.test(normalized)) return 'ES';
+  if (/(japanese|日本語|日語|日文|\bja\b)/.test(normalized)) return 'JA';
+  if (/(korean|한국어|韓語|韓文|\bko\b)/.test(normalized)) return 'KO';
+  if (/(chinese|mandarin|繁體中文|中文|國語|\bzh\b)/.test(normalized)) return 'ZH';
+  if (/(english.*\buk\b|british|en-gb|英式|英國)/.test(normalized)) return 'UK';
+  if (/(english.*\bau\b|australian|en-au|澳式|澳洲)/.test(normalized)) return 'AU';
+  if (/(english.*\bus\b|american|en-us|美式|美國)/.test(normalized)) return 'US';
+  return defaultEnglishAccent;
+}
+
+function mapSpeechLang(accent: TtsAccent): string {
   switch (accent) {
     case 'UK':
       return 'en-GB';
@@ -155,6 +175,18 @@ function mapSpeechLang(accent: AccentType | 'ZH' | 'AUTO'): string {
       return 'en-AU';
     case 'ZH':
       return 'zh-TW';
+    case 'FR':
+      return 'fr-FR';
+    case 'DE':
+      return 'de-DE';
+    case 'IT':
+      return 'it-IT';
+    case 'ES':
+      return 'es-ES';
+    case 'JA':
+      return 'ja-JP';
+    case 'KO':
+      return 'ko-KR';
     default:
       return 'en-US';
   }
@@ -162,7 +194,7 @@ function mapSpeechLang(accent: AccentType | 'ZH' | 'AUTO'): string {
 
 function speakWithBrowser(
   text: string,
-  accent: AccentType | 'ZH' | 'AUTO',
+  accent: TtsAccent,
   speed: 'slow' | 'normal',
   token: number,
 ): Promise<void> {
@@ -191,7 +223,7 @@ function speakWithBrowser(
 }
 
 export interface SpeakOptions {
-  accent?: AccentType | 'ZH' | 'AUTO';
+  accent?: TtsAccent;
   speed?: 'slow' | 'normal';
   settings?: Pick<AppSettings, 'customGeminiKey' | 'geminiModel' | 'preferOfflineTts'>;
   forceOffline?: boolean;

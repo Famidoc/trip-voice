@@ -9,14 +9,14 @@ import {
   Bookmark,
 } from 'lucide-react';
 import { useAppState } from '../../services/syncStore';
-import { CommuteLoopController, speakText } from '../../services/ttsEngine';
+import { CommuteLoopController, resolveTtsAccent, speakText } from '../../services/ttsEngine';
 import { FlipShowDialog } from '../translator/FlipShowDialog';
 
 export function PocketView() {
   const { savedPhrases, removeSavedPhrase, togglePinEmergency, profile, settings } = useAppState();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'handbook' | 'translator' | 'pinned'>('all');
-  const [flipItem, setFlipItem] = useState<{ en: string; zh: string; hint?: string } | null>(null);
+  const [flipItem, setFlipItem] = useState<{ en: string; zh: string; hint?: string; lang?: string } | null>(null);
   const commuteRef = useRef(new CommuteLoopController());
   const [looping, setLooping] = useState(false);
 
@@ -136,7 +136,13 @@ export function PocketView() {
         </div>
       ) : (
         <div className="space-y-2.5">
-          {filtered.map((item) => (
+          {filtered.map((item) => {
+            const rawLang = item.detectedLang;
+            const resolved = resolveTtsAccent(rawLang, profile.defaultAccent);
+            const isCjkPhrase = /[\u4e00-\u9fff]/.test(item.en);
+            const ttsAccent = resolved === 'ZH' && !isCjkPhrase ? profile.defaultAccent : resolved;
+            const flipLang = resolved === 'ZH' && !isCjkPhrase ? undefined : rawLang;
+            return (
             <div key={item.id} className="journal-card rounded-2xl p-4 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <span
@@ -163,7 +169,7 @@ export function PocketView() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFlipItem({ en: item.en, zh: item.zh, hint: item.linkingNote })}
+                    onClick={() => setFlipItem({ en: item.en, zh: item.zh, hint: item.linkingNote, lang: flipLang })}
                     aria-label="大字展示"
                     className="p-1.5 rounded-lg cursor-pointer"
                     style={{ color: 'var(--tv-text-muted)' }}
@@ -186,7 +192,7 @@ export function PocketView() {
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => void speakText(item.en, { accent: profile.defaultAccent, speed: 'normal', settings })}
+                  onClick={() => void speakText(item.en, { accent: ttsAccent, speed: 'normal', settings })}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer"
                   style={{ backgroundColor: 'var(--tv-surface-muted)' }}
                 >
@@ -195,7 +201,7 @@ export function PocketView() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void speakText(item.en, { accent: profile.defaultAccent, speed: 'slow', settings })}
+                  onClick={() => void speakText(item.en, { accent: ttsAccent, speed: 'slow', settings })}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
                   style={{ backgroundColor: 'var(--tv-surface-muted)', color: 'var(--tv-text-muted)' }}
                 >
@@ -203,7 +209,8 @@ export function PocketView() {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -213,6 +220,7 @@ export function PocketView() {
         en={flipItem?.en ?? ''}
         zh={flipItem?.zh ?? ''}
         hint={flipItem?.hint}
+        lang={flipItem?.lang}
         source="handbook"
       />
     </div>

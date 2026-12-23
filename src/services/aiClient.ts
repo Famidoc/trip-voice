@@ -7,6 +7,7 @@ import type {
   RoleplayResponse,
   RoleplayScenario,
   SuggestedReply,
+  TtsAccent,
 } from '../types';
 
 export type AiClientSettings = Pick<AppSettings, 'customGeminiKey' | 'geminiModel'>;
@@ -232,7 +233,7 @@ export async function generateCustomLesson(
 export function requestTtsAudio(
   payload: {
     text: string;
-    accent: AccentType | 'ZH' | 'AUTO';
+    accent: TtsAccent;
     speed: 'slow' | 'normal';
   },
   settings: AiClientSettings,

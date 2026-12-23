@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  buildGeminiErrorMessage,
   DEFAULT_GEMINI_MODEL,
   extractGeminiJson,
   extractGeminiText,
@@ -116,7 +117,7 @@ Return strict JSON:
       const errText = await response.text();
       sendJson(res, response.status === 429 ? 429 : 502, {
         error: 'GEMINI_ERROR',
-        message: response.status === 429 ? 'AI 呼叫頻率過高，請稍候幾秒再試。' : `圖片翻譯服務回應異常 (${response.status})`,
+        message: buildGeminiErrorMessage(response.status, errText, '圖片翻譯服務'),
         detail: errText.slice(0, 240),
       });
       return;

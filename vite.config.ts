@@ -57,6 +57,28 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('/node_modules/firebase/') || normalized.includes('/node_modules/@firebase/')) {
+            return 'vendor-firebase';
+          }
+          if (normalized.includes('/node_modules/react/') || normalized.includes('/node_modules/react-dom/')) {
+            return 'vendor-react';
+          }
+          if (normalized.includes('/node_modules/lucide-react/') || normalized.includes('/node_modules/qrcode/')) {
+            return 'vendor-ui';
+          }
+          if (normalized.includes('/src/data/curriculum/')) {
+            return 'curriculum-data';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
   },

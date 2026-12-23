@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, type ReactNode } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -242,10 +242,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           await setDoc(profileRef, currentLocal, { merge: true });
         }
 
-        // Load custom lessons
+        // Merge custom lessons bidirectionally (upload local-only lessons)
+        const localLessons = readJson<Lesson[]>(STORAGE_KEYS.customLessons, []);
         const lessonSnaps = await getDocs(collection(firestore, 'users', nextUser.uid, 'customLessons'));
-        if (!lessonSnaps.empty) {
-          const remoteLessons = lessonSnaps.docs.map((d) => d.data() as Lesson);
+        const remoteLessons = lessonSnaps.docs.map((d) => d.data() as Lesson);
+        const remoteLessonIds = new Set(remoteLessons.map((l) => l.id));
+        const localOnlyLessons = localLessons.filter((l) => !remoteLessonIds.has(l.id));
+        if (localOnlyLessons.length > 0) {
+          await Promise.all(
+            localOnlyLessons.map((l) =>
+              setDoc(doc(firestore, 'users', nextUser.uid, 'customLessons', l.id), l, { merge: true }),
+            ),
+          );
+        }
+        if (remoteLessons.length > 0 || localOnlyLessons.length > 0) {
           setCustomLessons((local) => {
             const map = new Map<string, Lesson>();
             for (const l of local) map.set(l.id, l);
@@ -254,10 +264,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           });
         }
 
-        // Load saved phrases
+        // Merge saved phrases bidirectionally (upload local-only phrases)
+        const localPhrases = readJson<SavedPhrase[]>(STORAGE_KEYS.savedPhrases, []);
         const phraseSnaps = await getDocs(collection(firestore, 'users', nextUser.uid, 'savedPhrases'));
-        if (!phraseSnaps.empty) {
-          const remotePhrases = phraseSnaps.docs.map((d) => d.data() as SavedPhrase);
+        const remotePhrases = phraseSnaps.docs.map((d) => d.data() as SavedPhrase);
+        const remotePhraseIds = new Set(remotePhrases.map((p) => p.id));
+        const localOnlyPhrases = localPhrases.filter((p) => !remotePhraseIds.has(p.id));
+        if (localOnlyPhrases.length > 0) {
+          await Promise.all(
+            localOnlyPhrases.map((p) =>
+              setDoc(doc(firestore, 'users', nextUser.uid, 'savedPhrases', p.id), p, { merge: true }),
+            ),
+          );
+        }
+        if (remotePhrases.length > 0 || localOnlyPhrases.length > 0) {
           setSavedPhrases((local) => {
             const map = new Map<string, SavedPhrase>();
             for (const p of local) map.set(p.id, p);
@@ -278,7 +298,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!auth || !googleProvider) {
       throw new Error('尚未設定 Firebase 連線資訊，請參閱 FIREBASE_SETUP.md。');
     }
-    await signInWithPopup(auth, googleProvider);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        throw new Error('此網域尚未加入 Firebase Authentication Authorized domains，請先聯繫站長完成授權設定。');
+      }
+      throw err;
+    }
   }, []);
 
   const signOutGoogle = useCallback(async () => {
@@ -412,12 +447,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         createdAt: Date.now(),
       };
+      // Keep translation history local-only so live subtitles don't burn Firestore write quotas
       setTranslationHistory((prev) => [created, ...prev].slice(0, MAX_HISTORY));
-      if (user && db) {
-        void setDoc(doc(db, 'users', user.uid, 'translationHistory', created.id), created);
-      }
     },
-    [user],
+    [],
   );
 
   const clearTranslationHistory = useCallback(() => {
@@ -442,11 +475,36 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const importBackup = useCallback(
     (payload: BackupPayload) => {
       if (payload.profile) {
-        setProfile({ ...createDefaultProfile(), ...payload.profile, updatedAt: Date.now() });
-        if (user) void pushProfile(user.uid, payload.profile);
+        const mergedProfile: UserProfile = {
+          ...createDefaultProfile(),
+          ...payload.profile,
+          updatedAt: Date.now(),
+        };
+        setProfile(mergedProfile);
+        if (user) void pushProfile(user.uid, mergedProfile);
       }
-      if (Array.isArray(payload.customLessons)) setCustomLessons(payload.customLessons);
-      if (Array.isArray(payload.savedPhrases)) setSavedPhrases(payload.savedPhrases);
+      if (Array.isArray(payload.customLessons)) {
+        setCustomLessons(payload.customLessons);
+        if (user && db) {
+          const firestore = db;
+          for (const lesson of payload.customLessons) {
+            void setDoc(doc(firestore, 'users', user.uid, 'customLessons', lesson.id), lesson, {
+              merge: true,
+            });
+          }
+        }
+      }
+      if (Array.isArray(payload.savedPhrases)) {
+        setSavedPhrases(payload.savedPhrases);
+        if (user && db) {
+          const firestore = db;
+          for (const phrase of payload.savedPhrases) {
+            void setDoc(doc(firestore, 'users', user.uid, 'savedPhrases', phrase.id), phrase, {
+              merge: true,
+            });
+          }
+        }
+      }
       if (Array.isArray(payload.translationHistory)) {
         setTranslationHistory(payload.translationHistory.slice(0, MAX_HISTORY));
       }

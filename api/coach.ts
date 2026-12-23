@@ -1,9 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  buildGeminiErrorMessage,
   DEFAULT_GEMINI_MODEL,
   extractGeminiJson,
   extractGeminiText,
   MAX_AUDIO_BASE64_BYTES,
+  normalizeAudioMimeType,
   requirePost,
   resolveApiAuth,
   sanitizeModelId,
@@ -74,7 +76,7 @@ Respond in Traditional Chinese (Taiwan usage) using strict JSON:
     return callGeminiJson(res, auth.apiKey, model, [
       {
         inlineData: {
-          mimeType: (body.mimeType || 'audio/webm').split(';')[0].trim(),
+          mimeType: normalizeAudioMimeType(body.mimeType),
           data: body.audioBase64,
         },
       },
@@ -126,7 +128,7 @@ Return strict JSON:
     if (hasAudio) {
       parts.push({
         inlineData: {
-          mimeType: (body.userMimeType || 'audio/webm').split(';')[0].trim(),
+          mimeType: normalizeAudioMimeType(body.userMimeType),
           data: body.userAudioBase64!,
         },
       });
@@ -206,7 +208,7 @@ async function callGeminiJson(
       const errText = await response.text();
       sendJson(res, response.status === 429 ? 429 : 502, {
         error: 'GEMINI_ERROR',
-        message: response.status === 429 ? 'AI 呼叫頻率過高，請稍候幾秒再試。' : `AI 教練服務回應異常 (${response.status})`,
+        message: buildGeminiErrorMessage(response.status, errText, 'AI 教練服務'),
         detail: errText.slice(0, 240),
       });
       return;

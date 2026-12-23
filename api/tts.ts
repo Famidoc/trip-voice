@@ -11,7 +11,7 @@ import { parseSampleRateFromMime, pcm24kToWavBase64 } from './_wav.js';
 
 interface TtsBody {
   text?: string;
-  accent?: 'US' | 'UK' | 'AU' | 'ZH' | 'AUTO';
+  accent?: 'US' | 'UK' | 'AU' | 'ZH' | 'FR' | 'DE' | 'IT' | 'ES' | 'JA' | 'KO' | 'AUTO';
   speed?: 'slow' | 'normal';
   ttsModel?: string;
 }
@@ -21,6 +21,12 @@ const VOICE_MAP: Record<string, string> = {
   UK: 'Fenrir',
   AU: 'Zephyr',
   ZH: 'Leda',
+  FR: 'Kore',
+  DE: 'Fenrir',
+  IT: 'Zephyr',
+  ES: 'Kore',
+  JA: 'Leda',
+  KO: 'Leda',
   AUTO: 'Kore',
 };
 
@@ -29,6 +35,12 @@ const STYLE_MAP: Record<string, string> = {
   UK: 'natural polite British accent',
   AU: 'natural friendly Australian accent',
   ZH: 'natural Taiwanese Mandarin',
+  FR: 'natural polite French speaker',
+  DE: 'natural clear German speaker',
+  IT: 'natural warm Italian speaker',
+  ES: 'natural friendly Spanish speaker',
+  JA: 'natural polite Japanese speaker',
+  KO: 'natural polite Korean speaker',
   AUTO: 'natural warm native speaker',
 };
 

@@ -1,4 +1,5 @@
 export type AccentType = 'US' | 'UK' | 'AU';
+export type TtsAccent = AccentType | 'ZH' | 'FR' | 'DE' | 'IT' | 'ES' | 'JA' | 'KO' | 'AUTO';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type NavTab = 'handbook' | 'translator' | 'pocket' | 'emergency';
 export type TranslatorMode = 'dialog' | 'subtitle' | 'photo';
@@ -95,6 +96,7 @@ export interface TranslationEntry {
   direction: 'foreign-to-zh' | 'zh-to-foreign';
   mode: 'dialog' | 'subtitle';
   detectedLang: string;
+  targetLang?: string;
   sourceText: string;
   translatedText: string;
   pronunciationHint?: string;
