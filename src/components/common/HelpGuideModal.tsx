@@ -348,7 +348,7 @@ export function HelpGuideModal({ open, onClose, onOpenSettings }: HelpGuideModal
                 className="px-3.5 pb-3 text-[11px] leading-relaxed"
                 style={{ color: 'var(--tv-text-muted)' }}
               >
-                請確認網址為 <strong>HTTPS</strong>（或已從桌面安裝開啟），並於瀏覽器網站設定中允許「麥克風」權限；iPhone 若開啟靜音撥桿或藍牙耳機佔用音訊通道，也請確認媒體音量已開啟。
+                請確認網址為 <strong>HTTPS</strong>（或已從桌面安裝開啟），並於瀏覽器網站設定中允許「麥克風」權限；<strong>若從 FB / LINE 內建瀏覽器點開可能無法發聲，請改用 Safari / Chrome 開啟</strong>；iPhone 請關閉側邊靜音開關並調高媒體音量；Android 請確認已啟用「Google 語音服務」語音包。
               </div>
             </details>
           </div>

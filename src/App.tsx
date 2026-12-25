@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Languages,
@@ -10,9 +10,12 @@ import {
   WifiOff,
   Cloud,
   MessageSquareHeart,
+  VolumeX,
+  X,
 } from 'lucide-react';
 import type { Lesson, NavTab } from './types';
 import { useAppState } from './services/syncStore';
+import { detectInAppBrowser, subscribeTtsNotice, type TtsNotice } from './services/ttsEngine';
 import { HandbookView } from './components/handbook/HandbookView';
 import { LessonPlayer } from './components/handbook/LessonPlayer';
 import { TranslatorView } from './components/translator/TranslatorView';
@@ -30,6 +33,23 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const inAppBrowser = useMemo(() => detectInAppBrowser(), []);
+  const [inAppDismissed, setInAppDismissed] = useState(false);
+  const [ttsNotice, setTtsNotice] = useState<TtsNotice | null>(null);
+
+  useEffect(() => {
+    return subscribeTtsNotice((notice) => {
+      setTtsNotice(notice);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!ttsNotice) return;
+    const timer = window.setTimeout(() => {
+      setTtsNotice(null);
+    }, 9000);
+    return () => window.clearTimeout(timer);
+  }, [ttsNotice]);
 
   const navItems: Array<{ id: NavTab; label: string; icon: typeof BookOpen }> = [
     { id: 'handbook', label: '手札', icon: BookOpen },
@@ -116,6 +136,31 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 pb-24">
+        {inAppBrowser && !inAppDismissed && (
+          <div
+            role="status"
+            className="mb-3 rounded-xl px-3.5 py-2.5 text-xs flex items-start justify-between gap-2 border"
+            style={{
+              backgroundColor: 'rgba(217, 119, 6, 0.14)',
+              borderColor: 'rgba(217, 119, 6, 0.4)',
+              color: 'var(--tv-text)',
+            }}
+          >
+            <p className="leading-relaxed">
+              目前使用 <strong>{inAppBrowser}</strong> 內建瀏覽器，部分手機可能聽不到朗讀或無法錄音。建議點右上角「⋯」改以 <strong>Safari</strong> 或 <strong>Chrome</strong> 開啟。
+            </p>
+            <button
+              type="button"
+              onClick={() => setInAppDismissed(true)}
+              aria-label="關閉提示"
+              className="shrink-0 p-0.5 rounded-md cursor-pointer hover:opacity-75"
+              style={{ color: 'var(--tv-text-muted)' }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {tab === 'handbook' &&
           (activeLesson ? (
             <LessonPlayer
@@ -166,6 +211,30 @@ export function App() {
       </main>
 
       {/* Bottom Sticky 4-Tab Nav */}
+      {ttsNotice && (
+        <div
+          role="alert"
+          className="fixed bottom-20 inset-x-4 z-40 max-w-2xl mx-auto rounded-xl px-3.5 py-2.5 text-xs font-medium shadow-lg border flex items-start gap-2.5"
+          style={{
+            backgroundColor: 'var(--tv-surface)',
+            borderColor: 'var(--tv-accent)',
+            color: 'var(--tv-text)',
+          }}
+        >
+          <VolumeX className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--tv-accent)' }} />
+          <p className="flex-1 leading-relaxed">{ttsNotice.message}</p>
+          <button
+            type="button"
+            onClick={() => setTtsNotice(null)}
+            aria-label="關閉語音提示"
+            className="shrink-0 p-0.5 rounded-md cursor-pointer hover:opacity-75"
+            style={{ color: 'var(--tv-text-muted)' }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       <nav
         aria-label="主導覽列"
         className="fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-md safe-pb"
