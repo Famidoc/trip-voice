@@ -43,7 +43,7 @@ export function LessonPlayer({ lesson, onBack, onOpenSettings }: LessonPlayerPro
   const { profile, settings, savePhrase, savedPhrases, markLessonComplete, toggleLessonComplete } = useAppState();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [accent, setAccent] = useState<AccentType>(lesson.accent || profile.defaultAccent);
-  const [blindMode, setBlindMode] = useState(false);
+  const [blindMode, setBlindMode] = useState(true);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [expandedTips, setExpandedTips] = useState<Record<string, boolean>>({});
   const [flipTarget, setFlipTarget] = useState<{ en: string; zh: string; hint?: string } | null>(null);
